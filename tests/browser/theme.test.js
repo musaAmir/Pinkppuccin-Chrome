@@ -36,14 +36,16 @@ test('Chromium accepts the theme and shows its colors', async () => {
     ]
   });
   try {
-    await context.route(/^https?:/, (route) =>
-      route.fulfill({ contentType: 'text/html', body: '<title>MMMMMMMMMMMM</title>' })
-    );
-    for (const page of [context.pages()[0], await context.newPage()]) await page.goto('https://theme.test/');
+    for (const page of [context.pages()[0], await context.newPage()]) await page.goto('data:text/html,<title>MMMMMMMMMMMM</title>');
     await new Promise((resolve) => setTimeout(resolve, 2000));
     const pixels = photographTopOfWindow();
 
-    assert.ok(countNear(pixels, colors.frame, 2) > 5000, 'the frame color');
+    const counts = new Map();
+    for (const pixel of pixels) counts.set(pixel.join(), (counts.get(pixel.join()) ?? 0) + 1);
+    const common = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([color, n]) => `${color} x${n}`);
+    console.log(`Most common colors: ${common.join('; ')}`);
+
+    assert.ok(countNear(pixels, colors.frame, 2) > 5000, `the frame color, saw ${common.join('; ')}`);
     assert.ok(countNear(pixels, colors.toolbar, 2) > 5000, 'the toolbar color');
     assert.ok(countNear(pixels, colors.tab_text, 12) > 20, 'the title of the active tab');
     assert.ok(countNear(pixels, colors.tab_background_text, 12) > 20, 'the title of the inactive tab');
